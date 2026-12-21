@@ -6,16 +6,20 @@ Run from the repository root:
     python3 scripts/aggregate/count_records.py
     python3 scripts/aggregate/count_records.py --root data --out aggregated/record-counts.json
 
-Requires jsonschema and rfc3339-validator:
+Requires jsonschema, rfc3339-validator and cryptography:
 
-    pip install jsonschema rfc3339-validator
+    pip install jsonschema rfc3339-validator cryptography
 
 The script walks data/<vendor-id>/<year>/<month>/YYYY-MM-DD.jsonl.gz. A record is a
 non-blank line of the decompressed file. Each YYYY-MM-DD.manifest.json is validated
 against schemas/v1.0/manifest.schema.json, which is the only definition of the
 manifest's fields and types. The script then checks what a schema cannot: that the
 manifest describes this file (vendor folder, date, name, size, SHA-256 and record
-count) and that a declared signature file exists.
+count). A manifest that declares a signature is verified with the vendor's registered
+key, vendors/<vendor-id>/signing-key.pub (PEM, Ed25519). The signature file
+YYYY-MM-DD.sig is a detached Ed25519 signature over the exact bytes of the manifest,
+and key_id is the SHA-256 hex of the raw 32-byte public key. An unsigned manifest
+(signature null) is accepted without verification.
 
 Vendors listed in EXAMPLE_VENDORS (currently "example") are verified like any other
 but left out of the totals.
@@ -47,6 +51,16 @@ try:
     from jsonschema import Draft202012Validator, FormatChecker
 except ImportError:  # reported in main() with the install command
     Draft202012Validator = FormatChecker = None
+try:
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from cryptography.hazmat.primitives.serialization import (
+        Encoding,
+        PublicFormat,
+        load_pem_public_key,
+    )
+except ImportError:  # reported in main() with the install command
+    Ed25519PublicKey = None
 
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schemas" / "v1.0" / "manifest.schema.json"
 DAY_FILE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\.jsonl\.gz$")
@@ -80,8 +94,45 @@ def sha256_and_size(path: Path) -> tuple[str, int]:
     return digest.hexdigest(), size
 
 
+def verify_signature(
+    manifest_path: Path,
+    manifest_bytes: bytes,
+    signature: dict,
+    day: str,
+    vendor: str,
+    vendors_dir: Path,
+) -> list[str]:
+    """Verify a detached Ed25519 signature over the manifest bytes with the vendor's key."""
+    sig_name = signature["file"]
+    if sig_name != f"{day}.sig":
+        return [f"signature file '{sig_name}' must be named '{day}.sig'"]
+    sig_path = manifest_path.parent / sig_name
+    if not sig_path.is_file():
+        return [f"signature file '{sig_name}' not found"]
+
+    key_path = vendors_dir / vendor / "signing-key.pub"
+    if not key_path.is_file():
+        return [f"vendor has no registered signing key ({key_path.as_posix()})"]
+    try:
+        key = load_pem_public_key(key_path.read_bytes())
+    except (ValueError, TypeError) as exc:
+        return [f"registered signing key is unreadable: {exc}"]
+    if not isinstance(key, Ed25519PublicKey):
+        return ["registered signing key is not Ed25519"]
+
+    raw = key.public_bytes(Encoding.Raw, PublicFormat.Raw)
+    if signature["key_id"] != hashlib.sha256(raw).hexdigest():
+        return ["signature key_id does not match the registered signing key"]
+    try:
+        key.verify(sig_path.read_bytes(), manifest_bytes)
+    except InvalidSignature:
+        return ["signature does not verify against the registered signing key"]
+    return []
+
+
 def check_manifest(
     validator,
+    vendors_dir: Path,
     manifest_path: Path,
     data_file: Path,
     vendor: str,
@@ -92,7 +143,8 @@ def check_manifest(
 ) -> list[str]:
     """Return the problems found; an empty list means the manifest agrees with the file."""
     try:
-        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest_bytes = manifest_path.read_bytes()
+        data = json.loads(manifest_bytes.decode("utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return [f"unreadable manifest: {exc}"]
 
@@ -123,14 +175,17 @@ def check_manifest(
         problems.append(f"record_count {data['record_count']} does not match counted {records}")
 
     signature = data["signature"]
-    if signature is not None and not (manifest_path.parent / signature["file"]).is_file():
-        problems.append(f"signature file '{signature['file']}' not found")
+    if signature is not None:
+        problems += verify_signature(manifest_path, manifest_bytes, signature, day, vendor, vendors_dir)
     return problems
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Count dataset records and verify manifests.")
     parser.add_argument("--root", type=Path, default=Path("data"), help="data directory (default: data)")
+    parser.add_argument(
+        "--vendors", type=Path, default=Path("vendors"), help="vendor profiles directory (default: vendors)"
+    )
     parser.add_argument(
         "--out",
         type=Path,
@@ -139,8 +194,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if Draft202012Validator is None:
-        print("error: missing dependency; run: pip install jsonschema rfc3339-validator", file=sys.stderr)
+    if Draft202012Validator is None or Ed25519PublicKey is None:
+        print(
+            "error: missing dependency; run: pip install jsonschema rfc3339-validator cryptography",
+            file=sys.stderr,
+        )
         return 2
     if "date-time" not in FormatChecker().checkers:
         # Without rfc3339-validator, generated_at_utc would pass unchecked.
@@ -191,7 +249,9 @@ def main(argv: list[str] | None = None) -> int:
         if not manifest_path.is_file():
             add("error", data_file, "required manifest is missing")
             continue
-        problems = check_manifest(validator, manifest_path, data_file, vendor, day, sha, size, records)
+        problems = check_manifest(
+            validator, args.vendors, manifest_path, data_file, vendor, day, sha, size, records
+        )
         if problems:
             for problem in problems:
                 add("error", manifest_path, problem)

@@ -37,7 +37,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install jsonschema rfc3339-validator
+        run: pip install jsonschema rfc3339-validator cryptography
 
       - name: Count records and verify manifests
         run: python3 scripts/aggregate/count_records.py --root data --out aggregated/record-counts.json
