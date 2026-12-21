@@ -62,6 +62,10 @@ nhp-dataset/
 │   │   ├── README.md
 │   │   ├── metadata.json
 │   │   └── signing-key.pub
+│   ├── example/
+│   │   ├── README.md
+│   │   ├── metadata.json
+│   │   └── signing-key.pub
 │   ├── vendor-a/
 │   │   ├── README.md
 │   │   ├── metadata.json
@@ -77,6 +81,15 @@ nhp-dataset/
 │   │       ├── 10/
 │   │       ├── 11/
 │   │       └── 12/
+│   ├── example/                  # synthetic sample data, excluded from totals
+│   │   └── 2026/
+│   │       └── 12/
+│   │           ├── 2026-12-19.jsonl.gz
+│   │           ├── 2026-12-19.manifest.json
+│   │           ├── 2026-12-19.sig
+│   │           ├── 2026-12-20.jsonl.gz
+│   │           ├── 2026-12-20.manifest.json
+│   │           └── 2026-12-20.sig
 │   ├── vendor-a/
 │   │   └── 2026/
 │   │       └── 12/

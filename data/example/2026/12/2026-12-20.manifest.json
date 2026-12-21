@@ -22,6 +22,10 @@
   "redactions": [
     "none: synthetic sample data"
   ],
-  "signature": null,
+  "signature": {
+    "file": "2026-12-20.sig",
+    "algorithm": "ed25519",
+    "key_id": "5aafe4aeacc47572392132e87bb3c104e63be84d98265c6f443bf6dbd93a75e3"
+  },
   "generated_at_utc": "2026-12-22T00:00:00Z"
 }
