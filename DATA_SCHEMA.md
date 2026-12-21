@@ -38,7 +38,7 @@ Use null for unavailable values in normalized exports, not zero. Preserve origin
 
 ## File organization (proposed)
 
-Place exports under `data/YYYY/MM/` based on UTC observation date. Retain original filenames where safe, and document source component when filenames do not identify it. The dashboard identifies `nhp_server_xdp-YYYY-MM-DD.log` as an input filename pattern; other filename patterns require verification.
+Place exports under `data/{vendor-id}/YYYY/MM/` based on UTC observation date. Retain original filenames where safe, and document source component when filenames do not identify it. The dashboard identifies `nhp_server_xdp-YYYY-MM-DD.log` as an input filename pattern; other filename patterns require verification.
 
 ## Pending physical schema verification
 
