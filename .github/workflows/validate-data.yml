@@ -33,6 +33,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install dependencies
+        run: pip install jsonschema rfc3339-validator
+
       - name: Count records and verify manifests
         env:
           REPORT: ${{ runner.temp }}/record-counts.json

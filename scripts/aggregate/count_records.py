@@ -6,20 +6,29 @@ Run from the repository root:
     python3 scripts/aggregate/count_records.py
     python3 scripts/aggregate/count_records.py --root data --out aggregated/record-counts.json
 
+Requires jsonschema and rfc3339-validator:
+
+    pip install jsonschema rfc3339-validator
+
 The script walks data/<vendor-id>/<year>/<month>/YYYY-MM-DD.jsonl.gz. A record is a
-non-blank line of the decompressed file. Vendors listed in EXAMPLE_VENDORS (currently
-"example") are verified like any other but left out of the totals. For each file it checks the sibling
-YYYY-MM-DD.manifest.json against schemas/v1.0/manifest.schema.json: the file name,
-size, SHA-256 and record count must all agree.
+non-blank line of the decompressed file. Each YYYY-MM-DD.manifest.json is validated
+against schemas/v1.0/manifest.schema.json, which is the only definition of the
+manifest's fields and types. The script then checks what a schema cannot: that the
+manifest describes this file (vendor folder, date, name, size, SHA-256 and record
+count) and that a declared signature file exists.
+
+Vendors listed in EXAMPLE_VENDORS (currently "example") are verified like any other
+but left out of the totals.
 
 Output: a JSON report (default aggregated/record-counts.json) with totals per vendor
 and month, and every issue found. Files that cannot be read are excluded from the
 totals and reported as errors.
 
-Exit status: 0 if there are no errors, 1 if any error was found, 2 if the data root
-does not exist. Warnings (for example a day without a manifest) do not change it.
+Exit status: 0 if there are no errors, 1 if any error was found, 2 if the data root,
+the schema or a dependency is missing. Warnings (for example a day without a
+manifest) do not change the exit status.
 
-Standard library only; Python 3.8 or later.
+Python 3.8 or later.
 """
 
 from __future__ import annotations
@@ -34,30 +43,16 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-MANIFEST_VERSION = "1.0"
+try:
+    from jsonschema import Draft202012Validator, FormatChecker
+except ImportError:  # reported in main() with the install command
+    Draft202012Validator = FormatChecker = None
+
+SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schemas" / "v1.0" / "manifest.schema.json"
 DAY_FILE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\.jsonl\.gz$")
 VENDOR_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 MANIFEST_SUFFIX = ".manifest.json"
 DATA_SUFFIX = ".jsonl.gz"
-REQUIRED_KEYS = (
-    "manifest_version",
-    "vendor_id",
-    "date",
-    "schema_version",
-    "components",
-    "coverage",
-    "flags",
-    "record_unit",
-    "record_count",
-    "files",
-    "collector_version",
-    "redactions",
-    "signature",
-    "generated_at_utc",
-)
-ALLOWED_COMPONENTS = {"nhp-server", "nhp-ac"}
-ALLOWED_COVERAGE = {"complete", "partial"}
-ALLOWED_FLAGS = {"partial", "restart", "history"}
 # Sample data for documentation and testing. Still verified, but kept out of the totals.
 EXAMPLE_VENDORS = {"example"}
 
@@ -86,6 +81,7 @@ def sha256_and_size(path: Path) -> tuple[str, int]:
 
 
 def check_manifest(
+    validator,
     manifest_path: Path,
     data_file: Path,
     vendor: str,
@@ -99,54 +95,36 @@ def check_manifest(
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return [f"unreadable manifest: {exc}"]
-    if not isinstance(data, dict):
-        return ["manifest is not a JSON object"]
 
-    problems = [f"missing key '{key}'" for key in REQUIRED_KEYS if key not in data]
-    problems += [f"unknown key '{key}'" for key in data if key not in REQUIRED_KEYS]
+    schema_problems = [
+        f"{'/'.join(str(part) for part in error.path) or '<root>'}: {error.message}"
+        for error in sorted(validator.iter_errors(data), key=lambda e: list(e.path))
+    ]
+    if schema_problems:
+        return schema_problems
 
-    if data.get("manifest_version") != MANIFEST_VERSION:
-        problems.append(f"manifest_version must be '{MANIFEST_VERSION}'")
-    if data.get("vendor_id") != vendor:
-        problems.append(f"vendor_id '{data.get('vendor_id')}' does not match folder '{vendor}'")
-    if data.get("date") != day:
-        problems.append(f"date '{data.get('date')}' does not match file name date '{day}'")
+    # The schema has checked the structure, so these lookups are safe.
+    problems = []
+    if data["vendor_id"] != vendor:
+        problems.append(f"vendor_id '{data['vendor_id']}' does not match folder '{vendor}'")
+    if data["date"] != day:
+        problems.append(f"date '{data['date']}' does not match file name date '{day}'")
 
-    components = data.get("components")
-    if (
-        not isinstance(components, list)
-        or not components
-        or not set(components) <= ALLOWED_COMPONENTS
-    ):
-        problems.append("components must be a non-empty list drawn from nhp-server, nhp-ac")
-    if data.get("coverage") not in ALLOWED_COVERAGE:
-        problems.append("coverage must be 'complete' or 'partial'")
-    flags = data.get("flags")
-    if not isinstance(flags, list) or not set(flags) <= ALLOWED_FLAGS:
-        problems.append("flags must be a list drawn from partial, restart, history")
-
-    files = data.get("files")
-    if not isinstance(files, list) or len(files) != 1 or not isinstance(files[0], dict):
-        problems.append("files must contain exactly one object")
-        return problems
-    entry = files[0]
-    if entry.get("name") != data_file.name:
-        problems.append(f"files[0].name '{entry.get('name')}' does not match '{data_file.name}'")
-    if entry.get("sha256") != sha:
+    entry = data["files"][0]
+    if entry["name"] != data_file.name:
+        problems.append(f"files[0].name '{entry['name']}' does not match '{data_file.name}'")
+    if entry["sha256"] != sha:
         problems.append("files[0].sha256 does not match the file")
-    if entry.get("bytes") != size:
-        problems.append(f"files[0].bytes {entry.get('bytes')} does not match file size {size}")
-    if entry.get("records") != records:
-        problems.append(f"files[0].records {entry.get('records')} does not match counted {records}")
-    if data.get("record_count") != records:
-        problems.append(f"record_count {data.get('record_count')} does not match counted {records}")
+    if entry["bytes"] != size:
+        problems.append(f"files[0].bytes {entry['bytes']} does not match file size {size}")
+    if entry["records"] != records:
+        problems.append(f"files[0].records {entry['records']} does not match counted {records}")
+    if data["record_count"] != records:
+        problems.append(f"record_count {data['record_count']} does not match counted {records}")
 
-    signature = data.get("signature")
-    if signature is not None:
-        if not isinstance(signature, dict) or "file" not in signature:
-            problems.append("signature must be null or an object with a 'file' key")
-        elif not (manifest_path.parent / str(signature["file"])).is_file():
-            problems.append(f"signature file '{signature['file']}' not found")
+    signature = data["signature"]
+    if signature is not None and not (manifest_path.parent / signature["file"]).is_file():
+        problems.append(f"signature file '{signature['file']}' not found")
     return problems
 
 
@@ -160,6 +138,19 @@ def main(argv: list[str] | None = None) -> int:
         help="report path (default: aggregated/record-counts.json)",
     )
     args = parser.parse_args(argv)
+
+    if Draft202012Validator is None:
+        print("error: missing dependency; run: pip install jsonschema rfc3339-validator", file=sys.stderr)
+        return 2
+    if "date-time" not in FormatChecker().checkers:
+        # Without rfc3339-validator, generated_at_utc would pass unchecked.
+        print("error: missing dependency; run: pip install rfc3339-validator", file=sys.stderr)
+        return 2
+    if not SCHEMA_PATH.is_file():
+        print(f"error: schema not found: {SCHEMA_PATH}", file=sys.stderr)
+        return 2
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
 
     root: Path = args.root
     if not root.is_dir():
@@ -205,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         if not manifest_path.is_file():
             add("warning", data_file, "no manifest; count not verified")
             continue
-        for problem in check_manifest(manifest_path, data_file, vendor, day, sha, size, records):
+        for problem in check_manifest(validator, manifest_path, data_file, vendor, day, sha, size, records):
             add("error", manifest_path, problem)
 
     for manifest_path in sorted(root.glob(f"*/*/*/*{MANIFEST_SUFFIX}")):
