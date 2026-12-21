@@ -1,0 +1,17 @@
+{
+  "vendor_id": "opennhp",
+  "name": "OpenNHP",
+  "type": "open-source",
+  "description": "Open-source implementation of the Network-infrastructure Hiding Protocol (NHP).",
+  "project_url": "https://github.com/OpenNHP/opennhp",
+  "website": "https://opennhp.org/",
+  "components": ["nhp-server", "nhp-ac"],
+  "collection_method": "XDP-based ingress filtering on OpenNHP-protected infrastructure",
+  "coverage_start_utc": "2026-10-16",
+  "dashboard_url": "https://stats.opennhp.org/",
+  "data_path": "data/opennhp/",
+  "data_license": "CC-BY-4.0",
+  "schema_version": "v1.0",
+  "aggregation": "vendor-level",
+  "maintainer": "OpenNHP Project"
+}
