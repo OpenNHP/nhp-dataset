@@ -1,0 +1,59 @@
+name: aggregate-data
+
+# Recounts the dataset and commits aggregated/record-counts.json to main.
+# The script fails on any manifest error, in which case nothing is committed.
+# aggregated/ is not in the path filter, so the commit does not re-trigger this workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "schemas/**"
+      - "scripts/aggregate/**"
+      - ".github/workflows/aggregate-data.yml"
+  schedule:
+    - cron: "30 2 * * *"  # daily, 02:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aggregate-data
+  cancel-in-progress: false
+
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Count records and verify manifests
+        run: python3 scripts/aggregate/count_records.py --root data --out aggregated/record-counts.json
+
+      - name: Commit if the counts changed
+        env:
+          OUT: aggregated/record-counts.json
+        run: |
+          set -euo pipefail
+          # generated_at_utc changes on every run, so compare everything else.
+          if git cat-file -e "HEAD:$OUT" 2>/dev/null &&
+             diff <(git show "HEAD:$OUT" | jq -S 'del(.generated_at_utc)') \
+                  <(jq -S 'del(.generated_at_utc)' "$OUT") >/dev/null; then
+            echo "Counts unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "chore(data): update record counts"
+          git pull --rebase --quiet origin main
+          git push origin HEAD:main
