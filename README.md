@@ -60,13 +60,16 @@ nhp-dataset/
 ├── vendors/
 │   ├── opennhp/
 │   │   ├── README.md
-│   │   └── metadata.json
+│   │   ├── metadata.json
+│   │   └── signing-key.pub
 │   ├── vendor-a/
 │   │   ├── README.md
-│   │   └── metadata.json
+│   │   ├── metadata.json
+│   │   └── signing-key.pub
 │   └── vendor-b/
 │       ├── README.md
-│       └── metadata.json
+│       ├── metadata.json
+│       └── signing-key.pub
 │
 ├── data/
 │   ├── opennhp/
