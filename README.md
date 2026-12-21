@@ -159,17 +159,18 @@ A vendor is registered by the following files in `vendors/<vendor-id>/`:
 - `README.md` and `metadata.json`: the vendor's profile.
 - `signing-key.pub`: the vendor's public key, PEM-encoded Ed25519. Required for any manifest that declares a signature.
 
-> **Not yet enforced:** the counting script does not check that a `vendors/<vendor-id>/` profile exists before counting data for that vendor. It does require the signing key for signed manifests.
+The counting script refuses data from any vendor that is not registered. A vendor whose `README.md` or `metadata.json` is missing, or whose `metadata.json` `vendor_id` does not match its folder, has every file reported as an error and left out of the totals. A signed manifest also needs `signing-key.pub`.
 
 ### Validation
 
 [`scripts/aggregate/count_records.py`](scripts/aggregate/count_records.py) checks each daily file in this order:
 
-1. The file is named `YYYY-MM-DD.jsonl.gz` and sits in the matching `data/<vendor-id>/YYYY/MM/` folder.
-2. A `YYYY-MM-DD.manifest.json` exists beside it. A missing manifest is an error.
-3. The manifest validates against [`schemas/v1.0/manifest.schema.json`](schemas/v1.0/manifest.schema.json).
-4. The manifest describes the file: the vendor ID, date, file name, size, SHA-256 and record count all match.
-5. If the manifest declares a signature, the signature verifies (see below).
+1. The vendor is registered (see Registration above).
+2. The file is named `YYYY-MM-DD.jsonl.gz` and sits in the matching `data/<vendor-id>/YYYY/MM/` folder.
+3. A `YYYY-MM-DD.manifest.json` exists beside it. A missing manifest is an error.
+4. The manifest validates against [`schemas/v1.0/manifest.schema.json`](schemas/v1.0/manifest.schema.json).
+5. The manifest describes the file: the vendor ID, date, file name, size, SHA-256 and record count all match.
+6. If the manifest declares a signature, the signature verifies (see below).
 
 Only files that pass every check are counted. Any failure is listed in `aggregated/record-counts.json`, and the run exits with an error.
 

@@ -10,6 +10,7 @@ on:
     paths:
       - "data/**"
       - "schemas/**"
+      - "vendors/**"
       - "scripts/aggregate/**"
       - ".github/workflows/aggregate-data.yml"
   schedule:

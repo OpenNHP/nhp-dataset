@@ -21,6 +21,8 @@ YYYY-MM-DD.sig is a detached Ed25519 signature over the exact bytes of the manif
 and key_id is the SHA-256 hex of the raw 32-byte public key. An unsigned manifest
 (signature null) is accepted without verification.
 
+A vendor's data is counted only if the vendor is registered: vendors/<vendor-id>/
+must contain README.md and a metadata.json whose vendor_id matches the folder.
 Vendors listed in EXAMPLE_VENDORS (currently "example") are verified like any other
 but left out of the totals.
 
@@ -92,6 +94,21 @@ def sha256_and_size(path: Path) -> tuple[str, int]:
             digest.update(chunk)
             size += len(chunk)
     return digest.hexdigest(), size
+
+
+def vendor_registration_problems(vendors_dir: Path, vendor: str) -> list[str]:
+    """Return the problems with a vendor's profile; an empty list means it is registered."""
+    profile = vendors_dir / vendor
+    missing = [name for name in ("README.md", "metadata.json") if not (profile / name).is_file()]
+    if missing:
+        return [f"vendor not registered: {profile.as_posix()}/ is missing {', '.join(missing)}"]
+    try:
+        metadata = json.loads((profile / "metadata.json").read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return [f"vendor profile metadata.json is unreadable: {exc}"]
+    if not isinstance(metadata, dict) or metadata.get("vendor_id") != vendor:
+        return [f"vendor profile metadata.json vendor_id does not match folder '{vendor}'"]
+    return []
 
 
 def verify_signature(
@@ -223,6 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     months: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     days_counted = 0
     example_records = 0
+    registration: dict[str, list[str]] = {}
 
     for data_file in sorted(root.glob(f"*/*/*/*{DATA_SUFFIX}")):
         vendor, year, month = data_file.relative_to(root).parts[:3]
@@ -232,6 +250,12 @@ def main(argv: list[str] | None = None) -> int:
             continue
         if not VENDOR_RE.match(vendor):
             add("error", data_file, f"invalid vendor folder name '{vendor}'")
+            continue
+        if vendor not in registration:
+            registration[vendor] = vendor_registration_problems(args.vendors, vendor)
+        if registration[vendor]:
+            for problem in registration[vendor]:
+                add("error", data_file, problem)
             continue
 
         day = data_file.name[: -len(DATA_SUFFIX)]
