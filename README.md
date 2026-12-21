@@ -148,6 +148,54 @@ The file formats and naming convention are proposed and can be adapted to the ex
 - **Cryptographic integrity:** Optionally authenticate contributed datasets through digital signatures.
 - **Open research:** All published datasets are licensed under CC BY 4.0.
 
+## Vendor registration and verification
+
+### Registration
+
+A vendor contributes under one folder, named by its vendor ID. The ID is lowercase letters, digits and hyphens, and must match the vendor's folder under `data/`, its `vendors/` profile and the `vendor_id` in every manifest.
+
+A vendor is registered by the following files in `vendors/<vendor-id>/`:
+
+- `README.md` and `metadata.json`: the vendor's profile.
+- `signing-key.pub`: the vendor's public key, PEM-encoded Ed25519. Required for any manifest that declares a signature.
+
+> **Not yet enforced:** the counting script does not check that a `vendors/<vendor-id>/` profile exists before counting data for that vendor. It does require the signing key for signed manifests.
+
+### Validation
+
+[`scripts/aggregate/count_records.py`](scripts/aggregate/count_records.py) checks each daily file in this order:
+
+1. The file is named `YYYY-MM-DD.jsonl.gz` and sits in the matching `data/<vendor-id>/YYYY/MM/` folder.
+2. A `YYYY-MM-DD.manifest.json` exists beside it. A missing manifest is an error.
+3. The manifest validates against [`schemas/v1.0/manifest.schema.json`](schemas/v1.0/manifest.schema.json).
+4. The manifest describes the file: the vendor ID, date, file name, size, SHA-256 and record count all match.
+5. If the manifest declares a signature, the signature verifies (see below).
+
+Only files that pass every check are counted. Any failure is listed in `aggregated/record-counts.json`, and the run exits with an error.
+
+### Signature verification
+
+A manifest may declare a signature. Its `signature` object names a detached signature file and a key ID:
+
+```json
+"signature": {
+  "file": "2026-12-21.sig",
+  "algorithm": "ed25519",
+  "key_id": "<SHA-256 hex of the raw public key>"
+}
+```
+
+The check works as follows:
+
+- The signature file must be named `YYYY-MM-DD.sig` for the manifest's date.
+- The signature is a detached Ed25519 signature over the exact bytes of the manifest file. Signing the manifest covers the data file's hash, size and record count, so one signature covers the whole day.
+- The `key_id` must equal the SHA-256 of the raw 32-byte public key in `vendors/<vendor-id>/signing-key.pub`.
+- The signature must verify against that key.
+
+Unsigned manifests (`"signature": null`) are accepted without verification. Their counts are not authenticated.
+
+A signature verifies provenance and integrity: the vendor's registered key signed this manifest, and it has not changed since. It does not show that the vendor's observations are accurate.
+
 ## Getting started
 
 Clone the repository and select a dataset release or commit and observation period. Inspect the available files and their schema before analysis. Retain collection flags and distinguish missing values from measured zeros. Do not assume that historical dashboard summaries have corresponding raw logs.
