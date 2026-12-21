@@ -29,6 +29,15 @@ The dashboard reports observations beginning on 2026-10-16 (UTC), with data sour
 
 A dropped packet is not necessarily a malicious attack, and a source IP address is not an attacker identity. Collection interruptions and upstream filtering constrain the observation scope.
 
+## Responsible use
+
+Source IP addresses are published in full for research accuracy (see [PRIVACY.md](PRIVACY.md)). The data is licensed under CC BY 4.0; in addition, we ask that you:
+
+- treat each address as an observation of traffic, not as proof that its owner did anything wrong;
+- do not use the data to harass, threaten or publicly accuse address owners;
+- account for spoofing, shared addresses (CGNAT) and reassignment in your analysis;
+- direct removal requests to support@opennhp.org.
+
 ## Repository organization
 
 The intended layout is:
