@@ -21,12 +21,12 @@ Vendors listed in EXAMPLE_VENDORS (currently "example") are verified like any ot
 but left out of the totals.
 
 Output: a JSON report (default aggregated/record-counts.json) with totals per vendor
-and month, and every issue found. Files that cannot be read are excluded from the
-totals and reported as errors.
+and month, and every issue found. A file is counted only if it can be read and its
+manifest validates; any other file is reported as an error and excluded from the totals.
 
 Exit status: 0 if there are no errors, 1 if any error was found, 2 if the data root,
-the schema or a dependency is missing. Warnings (for example a day without a
-manifest) do not change the exit status.
+the schema or a dependency is missing. Warnings (for example blank lines) do not
+change the exit status.
 
 Python 3.8 or later.
 """
@@ -186,18 +186,23 @@ def main(argv: list[str] | None = None) -> int:
 
         if blank:
             add("warning", data_file, f"{blank} blank line(s) not counted")
+
+        manifest_path = data_file.with_name(day + MANIFEST_SUFFIX)
+        if not manifest_path.is_file():
+            add("error", data_file, "required manifest is missing")
+            continue
+        problems = check_manifest(validator, manifest_path, data_file, vendor, day, sha, size, records)
+        if problems:
+            for problem in problems:
+                add("error", manifest_path, problem)
+            continue
+
+        # Only files whose manifest validates reach the totals.
         if vendor in EXAMPLE_VENDORS:
             example_records += records
         else:
             days_counted += 1
             months[vendor][f"{year}-{month}"] += records
-
-        manifest_path = data_file.with_name(day + MANIFEST_SUFFIX)
-        if not manifest_path.is_file():
-            add("warning", data_file, "no manifest; count not verified")
-            continue
-        for problem in check_manifest(validator, manifest_path, data_file, vendor, day, sha, size, records):
-            add("error", manifest_path, problem)
 
     for manifest_path in sorted(root.glob(f"*/*/*/*{MANIFEST_SUFFIX}")):
         day = manifest_path.name[: -len(MANIFEST_SUFFIX)]
