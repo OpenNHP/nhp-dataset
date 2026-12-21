@@ -38,13 +38,61 @@ nhp-dataset/
 ├── README.md
 ├── LICENSE
 ├── CITATION.cff
+├── CONTRIBUTING.md
 ├── DATA_SCHEMA.md
 ├── METHODOLOGY.md
+├── PRIVACY.md
+│
+├── schemas/
+│   └── v1.0/
+│       ├── packet-drop.schema.json
+│       └── daily-stats.schema.json
+│
+├── vendors/
+│   ├── opennhp/
+│   │   ├── README.md
+│   │   └── metadata.json
+│   ├── vendor-a/
+│   │   ├── README.md
+│   │   └── metadata.json
+│   └── vendor-b/
+│       ├── README.md
+│       └── metadata.json
+│
 ├── data/
-│   └── YYYY/
-│       └── MM/
+│   ├── opennhp/
+│   │   └── 2026/
+│   │       ├── 10/
+│   │       ├── 11/
+│   │       └── 12/
+│   ├── vendor-a/
+│   │   └── 2026/
+│   │       └── 12/
+│   └── vendor-b/
+│       └── 2026/
+│           └── 12/
+│
+├── aggregated/
+│   ├── daily/
+│   ├── monthly/
+│   └── yearly/
+│
 ├── scripts/
-└── research/
+│   ├── validate/
+│   ├── normalize/
+│   ├── aggregate/
+│   └── visualize/
+│
+├── research/
+│   ├── papers/
+│   ├── notebooks/
+│   └── reports/
+│
+└── .github/
+    ├── CODEOWNERS
+    └── workflows/
+        ├── validate-data.yml
+        └── aggregate-data.yml
 ```
 
 Directories are added as material becomes available. See [DATA_SCHEMA.md](DATA_SCHEMA.md) for field definitions and [METHODOLOGY.md](METHODOLOGY.md) for provenance, coverage, and limitations.
