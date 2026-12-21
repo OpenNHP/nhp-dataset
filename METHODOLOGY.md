@@ -38,7 +38,7 @@ Cross-day deduplication requires underlying address information or a documented 
 
 ## 5. Privacy and publication controls
 
-The dashboard masks IPv4 addresses to /24 and IPv6 addresses to /48 on detail pages. This does not prove equivalent masking in archived logs. Before repository publication, review exports for full addresses, credentials, tokens, private keys, payloads, and confidential infrastructure details; remove or appropriately transform sensitive fields. Document transformations and their analytical impact. Prefix truncation is not a guarantee of anonymity.
+Repository exports publish complete source IP addresses for research accuracy; see [PRIVACY.md](PRIVACY.md) for the rationale, the limits on interpreting them, and the removal process. The dashboard masks IPv4 addresses to /24 and IPv6 addresses to /48 on its pages. Before repository publication, exports remove the observing infrastructure's own addresses, hostnames and deployment identifiers, and any credentials, tokens, private keys or payloads. Document every transformation and its analytical impact.
 
 ## 6. Reproducibility and quality assurance
 

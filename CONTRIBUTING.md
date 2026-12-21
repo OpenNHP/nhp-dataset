@@ -4,7 +4,7 @@ Research findings, analysis scripts, documentation improvements and data quality
 
 ## Before you contribute
 
-- **Do not submit sensitive or unsanitized logs** in issues, pull requests or commits. Follow [PRIVACY.md](PRIVACY.md).
+- **Do not submit sensitive or unsanitized logs** in issues, pull requests or commits. Full source IP addresses are allowed; your own infrastructure details, credentials and payloads are not. Follow [PRIVACY.md](PRIVACY.md).
 - Read [METHODOLOGY.md](METHODOLOGY.md) and [DATA_SCHEMA.md](DATA_SCHEMA.md) so that your changes respect the documented count semantics, coverage gaps and limitations.
 - Keep dashboard figures, collector output and your own interpretation clearly separated.
 
