@@ -1,0 +1,27 @@
+{
+  "manifest_version": "1.0",
+  "vendor_id": "example",
+  "date": "2026-12-19",
+  "schema_version": "v1.0",
+  "components": [
+    "nhp-server"
+  ],
+  "coverage": "complete",
+  "flags": [],
+  "record_unit": "log_line",
+  "record_count": 4,
+  "files": [
+    {
+      "name": "2026-12-19.jsonl.gz",
+      "sha256": "93223b6490cc5389640be772f3adc54dbf1af33f0af3d57f385b895438bc2615",
+      "bytes": 211,
+      "records": 4
+    }
+  ],
+  "collector_version": null,
+  "redactions": [
+    "none: synthetic sample data"
+  ],
+  "signature": null,
+  "generated_at_utc": "2026-12-22T00:00:00Z"
+}

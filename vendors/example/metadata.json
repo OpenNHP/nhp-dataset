@@ -1,0 +1,15 @@
+{
+  "vendor_id": "example",
+  "name": "Example Vendor",
+  "type": "sample",
+  "example": true,
+  "description": "Synthetic sample data for documentation and testing. Not real observations and excluded from published totals.",
+  "components": ["nhp-server"],
+  "collection_method": "None. Records are hand-written samples.",
+  "coverage_start_utc": "2026-12-19",
+  "data_path": "data/example/",
+  "data_license": "CC-BY-4.0",
+  "schema_version": "v1.0",
+  "aggregation": "vendor-level",
+  "maintainer": "OpenNHP Project"
+}

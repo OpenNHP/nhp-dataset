@@ -7,7 +7,8 @@ Run from the repository root:
     python3 scripts/aggregate/count_records.py --root data --out aggregated/record-counts.json
 
 The script walks data/<vendor-id>/<year>/<month>/YYYY-MM-DD.jsonl.gz. A record is a
-non-blank line of the decompressed file. For each file it checks the sibling
+non-blank line of the decompressed file. Vendors listed in EXAMPLE_VENDORS (currently
+"example") are verified like any other but left out of the totals. For each file it checks the sibling
 YYYY-MM-DD.manifest.json against schemas/v1.0/manifest.schema.json: the file name,
 size, SHA-256 and record count must all agree.
 
@@ -57,6 +58,8 @@ REQUIRED_KEYS = (
 ALLOWED_COMPONENTS = {"nhp-server", "nhp-ac"}
 ALLOWED_COVERAGE = {"complete", "partial"}
 ALLOWED_FLAGS = {"partial", "restart", "history"}
+# Sample data for documentation and testing. Still verified, but kept out of the totals.
+EXAMPLE_VENDORS = {"example"}
 
 
 def scan_gzip(path: Path) -> tuple[int, int]:
@@ -170,6 +173,7 @@ def main(argv: list[str] | None = None) -> int:
 
     months: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     days_counted = 0
+    example_records = 0
 
     for data_file in sorted(root.glob(f"*/*/*/*{DATA_SUFFIX}")):
         vendor, year, month = data_file.relative_to(root).parts[:3]
@@ -191,8 +195,11 @@ def main(argv: list[str] | None = None) -> int:
 
         if blank:
             add("warning", data_file, f"{blank} blank line(s) not counted")
-        days_counted += 1
-        months[vendor][f"{year}-{month}"] += records
+        if vendor in EXAMPLE_VENDORS:
+            example_records += records
+        else:
+            days_counted += 1
+            months[vendor][f"{year}-{month}"] += records
 
         manifest_path = data_file.with_name(day + MANIFEST_SUFFIX)
         if not manifest_path.is_file():
@@ -221,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
         "days_counted": days_counted,
         "total_records": total,
         "vendors": vendors,
+        "example_records_excluded": example_records,
         "error_count": errors,
         "warning_count": len(issues) - errors,
         "issues": issues,
