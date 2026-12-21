@@ -97,6 +97,48 @@ nhp-dataset/
 
 Directories are added as material becomes available. See [DATA_SCHEMA.md](DATA_SCHEMA.md) for field definitions and [METHODOLOGY.md](METHODOLOGY.md) for provenance, coverage, and limitations.
 
+## Data storage convention
+
+The standardized path is:
+
+```text
+data/{vendor-id}/{year}/{month}/
+```
+
+For example:
+
+```text
+data/opennhp/2026/12/
+├── 2026-12-19.jsonl.gz
+├── 2026-12-20.jsonl.gz
+├── 2026-12-21.jsonl.gz
+├── 2026-12-21.manifest.json
+└── 2026-12-21.sig
+```
+
+The file formats and naming convention are proposed and can be adapted to the existing OpenNHP log format.
+
+## Directory responsibilities
+
+| Directory | Purpose |
+|---|---|
+| `vendors/` | Participating vendor profiles and metadata |
+| `data/` | Vendor-contributed historical datasets |
+| `schemas/` | Common, versioned data specifications |
+| `aggregated/` | Cross-vendor statistical datasets |
+| `scripts/` | Data processing and analysis tools |
+| `research/` | Research papers, reports and experiments |
+| `.github/` | Contribution governance and automated validation |
+
+## Design principles
+
+- **Vendor neutrality:** Support both open-source and commercial NHP implementations.
+- **Vendor-level aggregation:** Each vendor aggregates data from its own deployments before submission.
+- **Privacy by design:** No deployment identifiers or sensitive infrastructure information are required.
+- **Common data schema:** Enable consistent cross-vendor statistical analysis.
+- **Cryptographic integrity:** Optionally authenticate contributed datasets through digital signatures.
+- **Open research:** All published datasets are licensed under CC BY 4.0.
+
 ## Getting started
 
 Clone the repository and select a dataset release or commit and observation period. Inspect the available files and their schema before analysis. Retain collection flags and distinguish missing values from measured zeros. Do not assume that historical dashboard summaries have corresponding raw logs.
