@@ -1,13 +1,13 @@
 {
-  "generated_at_utc": "2026-12-25T01:10:16Z",
+  "generated_at_utc": "2026-12-25T01:10:35Z",
   "record_unit": "log_line",
-  "days_counted": 2,
-  "total_records": 46389,
+  "days_counted": 4,
+  "total_records": 153871,
   "vendors": {
     "opennhp": {
-      "records": 46389,
+      "records": 153871,
       "months": {
-        "2026-10": 46389
+        "2026-10": 153871
       }
     }
   },
