@@ -1,0 +1,31 @@
+{
+  "manifest_version": "1.0",
+  "vendor_id": "opennhp",
+  "date": "2026-12-03",
+  "schema_version": "v1.0",
+  "components": [
+    "nhp-server"
+  ],
+  "coverage": "complete",
+  "flags": [],
+  "record_unit": "log_line",
+  "record_count": 40667,
+  "files": [
+    {
+      "name": "2026-12-03.jsonl.gz",
+      "sha256": "25cd6fd2382265c3ebb76f8b6be8a7173d5c5bab1a1c904ca630a7503cc61864",
+      "bytes": 431144,
+      "records": 40667
+    }
+  ],
+  "collector_version": "xdplog-report export; sanitization v1",
+  "redactions": [
+    "component id replaced with the constant \"nhp-server\"",
+    "DST token removed from every event line",
+    "15559 line(s) dropped: source address is one of our own",
+    "0 line(s) dropped: source address is on the removal list",
+    "free text after EVENT_LOG_BUDGET_EXHAUSTED BYTES=\u003cn\u003e removed"
+  ],
+  "signature": null,
+  "generated_at_utc": "2026-12-25T01:14:03Z"
+}
