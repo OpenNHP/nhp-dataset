@@ -1,6 +1,7 @@
 # NHP Dataset — Open Cybersecurity Research Dataset
 
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-blue.svg)](https://creativecommons.org/licenses/by/4.0/)
+[![Total records](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FOpenNHP%2Fnhp-dataset%2Fmain%2Faggregated%2Frecord-counts.json&query=%24.total_records&label=Total%20records&color=blue)](aggregated/record-counts.json)
 [![Live Statistics](https://img.shields.io/badge/Live-Statistics-green.svg)](https://stats.opennhp.org/)
 [![OpenNHP](https://img.shields.io/badge/Project-OpenNHP-orange.svg)](https://github.com/OpenNHP/opennhp)
 
