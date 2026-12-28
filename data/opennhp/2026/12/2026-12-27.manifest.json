@@ -1,0 +1,35 @@
+{
+  "manifest_version": "1.0",
+  "vendor_id": "opennhp",
+  "date": "2026-12-27",
+  "schema_version": "v1.0",
+  "components": [
+    "nhp-server"
+  ],
+  "coverage": "partial",
+  "flags": [
+    "partial",
+    "restart"
+  ],
+  "record_unit": "log_line",
+  "record_count": 40739,
+  "files": [
+    {
+      "name": "2026-12-27.jsonl.gz",
+      "sha256": "939b6f8313dd0555fbc49523d04a42a48a96a32dba0137742c2e12c5105c458a",
+      "bytes": 420896,
+      "records": 40739
+    }
+  ],
+  "collector_version": "xdplog-report export; sanitization v2",
+  "redactions": [
+    "component id replaced with the constant \"nhp-server\"",
+    "DST token removed from every event line",
+    "13456 line(s) dropped: PASS events are never exported (they carry legitimate clients' addresses)",
+    "0 line(s) dropped: source address is one of our own",
+    "0 line(s) dropped: source address is on the removal list",
+    "free text after EVENT_LOG_BUDGET_EXHAUSTED BYTES=\u003cn\u003e removed"
+  ],
+  "signature": null,
+  "generated_at_utc": "2026-12-28T01:16:35Z"
+}
