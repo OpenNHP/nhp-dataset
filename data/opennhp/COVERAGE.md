@@ -68,6 +68,7 @@ cache before publishing was enabled, or the collector never pulled it.
 - 2026-12-24
 - 2026-12-25
 - 2026-12-26
+- 2026-12-27
 
-## Missing days (2026-10-26 .. 2026-12-26)
+## Missing days (2026-10-26 .. 2026-12-27)
 
