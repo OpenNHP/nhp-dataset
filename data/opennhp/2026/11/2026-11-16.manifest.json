@@ -9,23 +9,24 @@
   "coverage": "complete",
   "flags": [],
   "record_unit": "log_line",
-  "record_count": 41599,
+  "record_count": 41593,
   "files": [
     {
       "name": "2026-11-16.jsonl.gz",
-      "sha256": "0326318169d552040b71a6ff1a3eba8105c6ea38547b00f468c70e8c007a4974",
-      "bytes": 431915,
-      "records": 41599
+      "sha256": "5de165bafd04b8100ada7d0a45e978a92cd5f165ce4aaba364d01b80375b6147",
+      "bytes": 431810,
+      "records": 41593
     }
   ],
-  "collector_version": "xdplog-report export; sanitization v1",
+  "collector_version": "xdplog-report export; sanitization v2",
   "redactions": [
     "component id replaced with the constant \"nhp-server\"",
     "DST token removed from every event line",
-    "6891 line(s) dropped: source address is one of our own",
+    "6897 line(s) dropped: PASS events are never exported (they carry legitimate clients' addresses)",
+    "0 line(s) dropped: source address is one of our own",
     "0 line(s) dropped: source address is on the removal list",
     "free text after EVENT_LOG_BUDGET_EXHAUSTED BYTES=\u003cn\u003e removed"
   ],
   "signature": null,
-  "generated_at_utc": "2026-12-25T01:12:21Z"
+  "generated_at_utc": "2026-12-28T01:12:26Z"
 }
