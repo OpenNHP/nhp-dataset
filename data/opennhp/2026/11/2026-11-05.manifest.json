@@ -13,20 +13,22 @@
   "files": [
     {
       "name": "2026-11-05.jsonl.gz",
-      "sha256": "4437eb7562eb04a75b2ab2769a5c0ba696696177a02b399d3cb8eedc5ac6bd62",
-      "bytes": 525639,
+      "sha256": "57287db1e3ba4623d0ad07b0a1c57d42dd2e222bf72fdf42e552e4f9cacfc8cc",
+      "bytes": 563852,
       "records": 50549
     }
   ],
-  "collector_version": "xdplog-report export; sanitization v2",
+  "collector_version": "xdplog-report export; sanitization v3",
   "redactions": [
     "component id replaced with the constant \"nhp-server\"",
     "DST token removed from every event line",
     "4384 line(s) dropped: PASS events are never exported (they carry legitimate clients' addresses)",
     "0 line(s) dropped: source address is one of our own",
     "0 line(s) dropped: source address is on the removal list",
-    "free text after EVENT_LOG_BUDGET_EXHAUSTED BYTES=\u003cn\u003e removed"
+    "free text after EVENT_LOG_BUDGET_EXHAUSTED BYTES=\u003cn\u003e removed",
+    "each record is one JSON object per line; every value is a string",
+    "source addresses are NOT redacted: full IPv4 and IPv6 source addresses are published (see nhp-dataset PRIVACY.md)"
   ],
   "signature": null,
-  "generated_at_utc": "2026-12-28T01:11:15Z"
+  "generated_at_utc": "2027-01-01T01:11:43Z"
 }
